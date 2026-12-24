@@ -10,6 +10,7 @@
 import { readFile, stat, mkdir } from "node:fs/promises";
 import { existsSync, createWriteStream } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { findPython } from "./python.mjs";
 import path from "node:path";
 import archiver from "archiver";
 
@@ -84,8 +85,15 @@ await new Promise((resolve, reject) => {
 
 const zipStat = await stat(zipPath);
 
-// Independent verification of archive integrity (python3 ships with CI runners).
-const verify = spawnSync("python3", ["-c", `
+// Independent verification of archive integrity. Python may be exposed as
+// `python3`, `python` or the Windows `py -3` launcher depending on the OS,
+// so resolve a working interpreter first (see scripts/python.mjs).
+const python = findPython();
+if (!python) {
+  console.error("[build] zip verification failed: no working Python interpreter found (tried python3, python, py -3)");
+  process.exit(1);
+}
+const verify = spawnSync(python.cmd, [...python.prefix, "-c", `
 import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 bad = z.testzip()

@@ -20,7 +20,7 @@
 import { mkdir, copyFile, readFile, writeFile, readdir, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { createHash } from "node:crypto";
 
 const require = createRequire(import.meta.url);
@@ -56,7 +56,7 @@ async function copyIfExists(src, dest, required) {
   }
   await copyFile(src, dest);
   const size = (await stat(dest)).size;
-  return { file: dest.replace(root + "/", ""), size, sha256: await sha256(dest) };
+  return { file: relative(root, dest).split("\\").join("/"), size, sha256: await sha256(dest) };
 }
 
 const ffmpegPkg = pkgRoot("@ffmpeg/ffmpeg");
