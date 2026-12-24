@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Recordings · Ali Screen Recorder</title>
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+<main class="page">
+  <header>
+    <a href="../popup/popup.html" class="brand">
+      <span class="logo" aria-hidden="true">A</span>
+      <span><b data-i18n="app_name">Ali Screen Recorder</b><small data-i18n="library_sub">Everything stays on this device.</small></span>
+    </a>
+    <div class="header-actions">
+      <span id="storage" class="storage"></span>
+      <a class="settings-link" href="../options/options.html" target="_blank" data-i18n="nav_settings">Settings</a>
+    </div>
+  </header>
+
+  <div class="heading">
+    <h1 data-i18n="library_title">My recordings</h1>
+    <p id="count"></p>
+  </div>
+
+  <section id="items" class="items"></section>
+
+  <section id="empty" class="empty hidden">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
+    <b data-i18n="empty_title">No recordings yet</b>
+    <small data-i18n="empty_sub">Start your first recording from the extension popup.</small>
+    <button id="empty-cta" data-i18n="empty_cta">Open the recorder</button>
+  </section>
+
+  <p id="error" class="error hidden" role="alert"></p>
+</main>
+<script type="module" src="library.js"></script>
+</body>
+</html>

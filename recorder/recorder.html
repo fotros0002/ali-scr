@@ -1,1 +1,64 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recording studio · Ali Screen Recorder</title><link rel="stylesheet" href="recorder.css"></head><body><main class="studio"><header><a class="brand" href="../popup/popup.html"><span class="logo">A</span><span><b>Ali Screen Recorder</b><small>RECORDING STUDIO</small></span></a><span id="status" class="status">READY</span></header><section class="workspace"><div class="preview-wrap"><video id="live" autoplay muted playsinline></video><div id="placeholder" class="placeholder"><span>◉</span><b>Your preview will appear here</b><small>Choose a source and start recording</small></div><div id="timer" class="timer">00:00</div></div><aside><div class="section-label">CAPTURE SOURCE</div><div class="source" id="source">Screen capture</div><div class="section-label">RECORDING SETTINGS</div><label class="check"><input id="mic" type="checkbox" checked> Microphone audio</label><label class="check"><input id="systemAudio" type="checkbox" checked> System / tab audio</label><div class="quality"><span>Output</span><b>MP4 · H.264</b></div><button id="record" class="record"><span>●</span> Start recording</button><button id="stop" class="stop" disabled>Stop recording</button><p class="hint">Your recording is processed locally. No files are uploaded.</p></aside></section><section id="result" class="result hidden"><div><b>Recording complete</b><span id="duration"></span></div><button id="preview">Open preview & export →</button></section></main><script src="../common/storage.js"></script><script src="recorder.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Recording studio · Ali Screen Recorder</title>
+  <link rel="stylesheet" href="recorder.css">
+</head>
+<body data-state="idle">
+<main class="studio">
+  <header>
+    <a class="brand" href="../library/library.html">
+      <span class="logo" aria-hidden="true">A</span>
+      <span><b data-i18n="app_name">Ali Screen Recorder</b><small data-i18n="studio">RECORDING STUDIO</small></span>
+    </a>
+    <span id="status" class="status status-ready" role="status" data-i18n="status_ready">READY</span>
+  </header>
+
+  <section class="workspace">
+    <div class="preview-wrap">
+      <video id="live" autoplay muted playsinline></video>
+      <div id="placeholder" class="placeholder">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+        <b data-i18n="placeholder_title">Your live preview appears here</b>
+        <small data-i18n="placeholder_sub">Choose a source and start recording</small>
+      </div>
+      <div id="timer" class="timer">00:00</div>
+    </div>
+    <aside>
+      <div class="section-label" data-i18n="capture_source">CAPTURE SOURCE</div>
+      <div class="source" id="source">Screen capture</div>
+      <div class="section-label" data-i18n="recording_settings">RECORDING SETTINGS</div>
+      <label class="check" id="mic-row">
+        <input id="mic" type="checkbox" checked>
+        <span data-i18n="microphone">Microphone audio</span>
+      </label>
+      <label class="check" id="sys-row">
+        <input id="sysAudio" type="checkbox" checked>
+        <span data-i18n="system_audio">System / tab audio</span>
+      </label>
+      <div class="quality"><span data-i18n="output_note">Export</span><b>MP4 · H.264</b></div>
+      <button id="record" class="record"><span class="rec-dot" aria-hidden="true"></span><span data-i18n="start_recording">Start recording</span></button>
+      <button id="stop" class="stop" disabled data-i18n="stop_recording">Stop recording</button>
+      <button id="cancel" class="cancel hidden" data-i18n="cancel_recording">Cancel</button>
+      <p class="hint" data-i18n="hint_privacy">Your recording is processed locally. No files are uploaded.</p>
+      <p id="error" class="error hidden" role="alert"></p>
+      <p id="notice" class="notice hidden" role="status"></p>
+    </aside>
+  </section>
+
+  <section id="result" class="result hidden">
+    <div>
+      <b data-i18n="result_title">Recording saved locally</b>
+      <span id="duration"></span>
+    </div>
+    <div class="result-actions">
+      <button id="again" class="ghost" data-i18n="record_again">Record again</button>
+      <button id="preview" data-i18n="preview_export">Open preview &amp; export</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="recorder.js"></script>
+</body>
+</html>

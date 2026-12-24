@@ -1,1 +1,81 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings · Ali Screen Recorder</title><link rel="stylesheet" href="options.css"></head><body><main><div class="logo">A</div><h1>Ali Screen Recorder</h1><p>Settings & privacy</p><section><b>Local-first recording</b><p>Your recordings are stored in browser extension storage. Nothing is uploaded to a remote server.</p></section><section><b>MP4 conversion engine</b><p>Install the local FFmpeg WebAssembly assets using <code>npm install</code> and <code>npm run vendor:ffmpeg</code>. MP4 and GIF conversion are not enabled until the engine is installed.</p></section><section><b>Permissions</b><p>Screen capture permission is requested only when you start a recording. Camera and microphone access are controlled by Chrome.</p></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Settings · Ali Screen Recorder</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true">A</div>
+  <h1 data-i18n="app_name">Ali Screen Recorder</h1>
+  <p data-i18n="settings_title">Settings &amp; privacy</p>
+
+  <section>
+    <b data-i18n="language">Language</b>
+    <div class="row">
+      <select id="lang" aria-label="Language" data-i18n-attr="aria-label:language">
+        <option value="fa" data-i18n="lang_fa">Persian (فارسی)</option>
+        <option value="en" data-i18n="lang_en">English</option>
+        <option value="zh" data-i18n="lang_zh">Chinese (中文)</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
+    <b data-i18n="export_format">Export format</b>
+    <div class="row">
+      <div class="field">
+        <label for="format" data-i18n="default_format">Default export format</label>
+        <select id="format">
+          <option value="mp4">MP4</option>
+          <option value="webm">WEBM</option>
+          <option value="gif">GIF</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="quality" data-i18n="default_quality">Default MP4 quality</label>
+        <select id="quality">
+          <option value="high" data-i18n="q_high">High quality (larger file)</option>
+          <option value="balanced" data-i18n="q_balanced">Balanced</option>
+          <option value="compact" data-i18n="q_compact">Smaller file (lower quality)</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <b data-i18n="defaults_capture">New recordings</b>
+    <label class="check"><input id="mic" type="checkbox"><span data-i18n="defaults_mic">Include microphone by default</span></label>
+    <label class="check"><input id="sysAudio" type="checkbox"><span data-i18n="defaults_system">Include system / tab audio by default</span></label>
+    <label class="check"><input id="keepAudible" type="checkbox"><span data-i18n="keep_audio_audible">Keep tab audio audible while recording</span></label>
+    <p class="desc" data-i18n="keep_audio_desc">Routes the captured tab sound back to your speakers.</p>
+  </section>
+
+  <section>
+    <b data-i18n="storage_section">Local storage</b>
+    <p class="desc"><span data-i18n="storage_used_label">Storage used</span>: <b id="usage">-</b></p>
+    <button id="clear-all" class="danger" data-i18n="clear_all">Delete all recordings</button>
+  </section>
+
+  <section>
+    <b data-i18n="engine_title">MP4 conversion engine</b>
+    <p id="engine-status" class="desc">…</p>
+  </section>
+
+  <section>
+    <b data-i18n="privacy_title">Privacy</b>
+    <p class="desc" data-i18n="privacy_body">Recordings are stored only in this browser (IndexedDB). Nothing is uploaded to any server. Conversion runs locally via WebAssembly.</p>
+  </section>
+
+  <section>
+    <b data-i18n="permissions_title">Permissions</b>
+    <p class="desc" data-i18n="permissions_body">Capture permission is requested only when you start a recording. Camera and microphone access are controlled by Chrome.</p>
+  </section>
+
+  <p id="saved" class="saved-note hidden" role="status" data-i18n="saved_note">Settings are saved automatically.</p>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>
