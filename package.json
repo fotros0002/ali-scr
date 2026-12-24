@@ -1,11 +1,12 @@
 {
   "name": "ali-screen-recorder",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Ali Screen Recorder Chrome extension",
   "scripts": {
     "vendor:ffmpeg": "node scripts/vendor-ffmpeg.mjs",
-    "check": "node --check background.js && node --check popup/popup.js && node --check recorder/recorder.js && node --check preview/preview.js"
+    "check": "node --check background.js && node --check popup/popup.js && node --check recorder/recorder.js && node --check preview/preview.js && node --check assets/convert/convert.js && node --check common/storage.js",
+    "build": "npm run vendor:ffmpeg && npm run check"
   },
   "devDependencies": {
     "@ffmpeg/core": "0.12.10",
