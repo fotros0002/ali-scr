@@ -6,9 +6,12 @@ on:
   workflow_dispatch:
 
 jobs:
+  # ubuntu-24.04 is pinned (not latest): Playwright 1.57 does not support the
+  # ubuntu-26.04 image yet ("Playwright does not support chromium on
+  # ubuntu26.04-x64").
   static-unit-build:
     name: Static checks, unit/integration tests, package
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +44,7 @@ jobs:
 
   e2e:
     name: E2E in real Chromium (unpacked extension)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: static-unit-build
     steps:
       - uses: actions/checkout@v4
