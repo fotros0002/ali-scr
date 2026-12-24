@@ -1,1 +1,29 @@
-{"extension_name":{"message":"Ali 屏幕录制器"},"extension_description":{"message":"录制屏幕、浏览器标签页和摄像头。"}}
+{
+  "extension_name": {
+    "message": "Ali 屏幕录制器"
+  },
+  "extension_description": {
+    "message": "录制屏幕、浏览器标签页和摄像头。"
+  },
+  "preview_mp4_info": {
+    "message": "MP4 格式（H.264）"
+  },
+  "preview_edit": {
+    "message": "编辑"
+  },
+  "preview_mp4_editor_info": {
+    "message": "适合编辑的高画质"
+  },
+  "export": {
+    "message": "下载"
+  },
+  "recording": {
+    "message": "正在录制"
+  },
+  "stop": {
+    "message": "停止"
+  },
+  "start_capture": {
+    "message": "开始录制"
+  }
+}
