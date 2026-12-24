@@ -4,9 +4,27 @@
   "version": "1.0.1",
   "description": "__MSG_extension_description__",
   "default_locale": "en",
-  "permissions": ["activeTab", "tabCapture", "storage", "downloads"],
-  "background": { "service_worker": "background.js" },
-  "action": { "default_popup": "popup/popup.html" },
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "storage",
+    "downloads"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon128.png",
+      "32": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "128": "icons/icon128.png"
+  },
   "options_page": "options/options.html",
-  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
 }
