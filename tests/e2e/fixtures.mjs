@@ -19,9 +19,13 @@ const BASE_ARGS = [
 export const test = base.test.extend({
   context: async ({}, use) => {
     const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "ali-e2e-profile-"));
-    const context = await chromium.launchPersistentContext(profileDir, {
+    const launchOptions = {
       headless: false,
       viewport: { width: 1280, height: 800 },
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
+      ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
       args: [
         ...BASE_ARGS,
         `--disable-extensions-except=${REPO_ROOT}`,
@@ -29,7 +33,8 @@ export const test = base.test.extend({
         "--use-fake-ui-for-media-stream",
         "--use-fake-device-for-media-stream",
       ],
-    });
+    };
+    const context = await chromium.launchPersistentContext(profileDir, launchOptions);
     await use(context);
     await context.close();
     fs.rmSync(profileDir, { recursive: true, force: true });
@@ -39,9 +44,13 @@ export const test = base.test.extend({
    *  fake devices still exist so we exercise real permission denials. */
   strictContext: async ({}, use) => {
     const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "ali-e2e-strict-"));
-    const context = await chromium.launchPersistentContext(profileDir, {
+    const strictLaunchOptions = {
       headless: false,
       viewport: { width: 1280, height: 800 },
+      ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : {}),
+      ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
       args: [
         ...BASE_ARGS,
         `--disable-extensions-except=${REPO_ROOT}`,
@@ -49,7 +58,8 @@ export const test = base.test.extend({
         "--use-fake-device-for-media-stream",
         "--deny-permission-prompts",
       ],
-    });
+    };
+    const context = await chromium.launchPersistentContext(profileDir, strictLaunchOptions);
     await use(context);
     await context.close();
     fs.rmSync(profileDir, { recursive: true, force: true });
