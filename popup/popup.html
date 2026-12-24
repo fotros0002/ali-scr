@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ali Screen Recorder</title><link rel="stylesheet" href="popup.css"></head>
+<body><main class="popup">
+  <header class="brand"><div class="brand-mark">A<span>●</span></div><div><strong>Ali Screen Recorder</strong><small data-i18n="tagline">Capture every moment</small></div><button id="language" class="lang" aria-label="Change language">FA</button></header>
+  <section class="hero"><div class="eyebrow" data-i18n="ready">READY WHEN YOU ARE</div><h1 data-i18n="headline">What would you<br>like to record?</h1><p data-i18n="subhead">Choose a source. Your recordings stay on your device.</p></section>
+  <section class="modes">
+    <button class="mode selected" data-mode="screen"><span class="mode-icon">▣</span><b data-i18n="screen">Screen</b><small data-i18n="screenDesc">Entire screen or window</small><i>✓</i></button>
+    <button class="mode" data-mode="tab"><span class="mode-icon">▤</span><b data-i18n="tab">Browser tab</b><small data-i18n="tabDesc">A single Chrome tab</small><i>✓</i></button>
+    <button class="mode" data-mode="camera"><span class="mode-icon">◉</span><b data-i18n="camera">Camera</b><small data-i18n="cameraDesc">Camera and microphone</small><i>✓</i></button>
+  </section>
+  <section class="settings"><div><span class="setting-icon">🎙</span><div><b data-i18n="microphone">Microphone</b><small data-i18n="micHint">Include your voice</small></div></div><label class="switch"><input id="mic" type="checkbox" checked><span></span></label></section>
+  <section class="settings"><div><span class="setting-icon">⌁</span><div><b data-i18n="format">Export format</b><small data-i18n="formatHint">MP4 · H.264 (default)</small></div></div><span class="format-pill">MP4 <span>⌄</span></span></section>
+  <button id="start" class="start"><span>●</span><b data-i18n="start">Start recording</b><span>→</span></button>
+  <footer><span class="privacy-dot"></span><span data-i18n="privacy">Private by design · No uploads</span><a href="../options/options.html" target="_blank" data-i18n="settings">Settings</a></footer>
+</main><script src="popup.js"></script></body></html>
