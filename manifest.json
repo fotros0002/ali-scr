@@ -1,17 +1,20 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extension_name__",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "__MSG_extension_description__",
   "default_locale": "en",
+  "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
     "tabCapture",
     "storage",
-    "downloads"
+    "downloads",
+    "unlimitedStorage"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "popup/popup.html",
