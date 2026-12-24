@@ -36,7 +36,7 @@ describe("translate()", () => {
   it("interpolates named params", () => {
     expect(translate("en", "total_recordings", { count: 7 })).toContain("7");
     expect(translate("fa", "saved_duration_size", { duration: "01:00", size: "2 MB" })).toContain("01:00");
-    expect(translate("en", "converting", { percent: 42 })).toContain("42");
+    expect(translate("en", "saved_duration_size", { duration: "01:00", size: "2 MB" })).toContain("01:00");
   });
 
   it("falls back to English for unknown languages and missing keys", () => {

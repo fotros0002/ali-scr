@@ -1,77 +1,47 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "fake-indexeddb/auto";
-import { convertRecording, terminateConversion } from "../../assets/convert/convert.js";
 import { saveRecording, getRecording, listRecordings, deleteRecording, clearAllRecordings, _resetForTests } from "../../common/storage.js";
+import { formatBytes, formatDuration, sanitizeFilename } from "../../common/utils.js";
 
 /**
- * Integration: preview export pipeline.
- * convert.js (mocked engine) + storage.js (fake IndexedDB) + metadata updates,
- * mirroring what preview.js does for MP4 / GIF / WEBM exports.
+ * Integration: direct MP4 export pipeline.
+ * storage.js (fake IndexedDB) + the download metadata preview.js builds.
+ * There is no conversion step: the stored MP4 blob is downloaded as-is.
  */
-class FakeFFmpeg {
-  constructor() {
-    this.files = new Map();
-    this.handlers = {};
-  }
-  on(event, cb) { this.handlers[event] = cb; }
-  off(event) { delete this.handlers[event]; }
-  emit(event, payload) { this.handlers[event]?.(payload); }
-  async load() {}
-  async writeFile(name, data) { this.files.set(name, data); }
-  async exec(args) {
-    const output = args[args.length - 1];
-    this.files.set(output, new Uint8Array([9, 9, 9, 9]));
-    return 0;
-  }
-  async readFile(name) { return this.files.get(name); }
-  async deleteFile(name) { this.files.delete(name); }
-  terminate() {}
-}
-
-const resolveURL = (p) => `chrome-extension://test/${p}`;
-
 beforeEach(async () => {
-  terminateConversion();
   _resetForTests();
-  globalThis.FFmpegWASM = { FFmpeg: FakeFFmpeg };
-  globalThis.fetch = async (url) =>
-    String(url).endsWith("manifest.json")
-      ? { ok: true, json: async () => ({ core: { pthreadWorker: false } }) }
-      : Promise.reject(new Error("no fetch"));
   await clearAllRecordings().catch(() => {});
 });
 
 afterEach(() => {
-  terminateConversion();
-  delete globalThis.FFmpegWASM;
+  _resetForTests();
 });
 
-describe("preview export pipeline (convert + storage)", () => {
-  it("exports MP4 and saves the artifact in the library", async () => {
-    const original = new Blob([new Uint8Array([1, 2, 3])], { type: "video/webm" });
-    const id = "rec_export";
-    await saveRecording(id, original, { name: "session", durationMs: 5000, source: "camera" });
+describe("direct MP4 export pipeline (storage + preview download)", () => {
+  it("stores a direct MP4 recording and builds the download filename", async () => {
+    const original = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "video/mp4" });
+    const id = "rec_direct";
+    await saveRecording(id, original, {
+      name: "session",
+      mimeType: original.type,
+      size: original.size,
+      durationMs: 5000,
+      source: "camera",
+    });
 
-    const exported = await convertRecording((await getRecording(id)).blob, "mp4", { crf: 23, resolveURL });
-    expect(exported.type).toBe("video/mp4");
+    const record = await getRecording(id);
+    expect(record.blob.type).toBe("video/mp4");
+    expect(record.mimeType).toBe("video/mp4");
+    expect(`${sanitizeFilename(record.name)}.mp4`).toBe("session.mp4");
+    expect(formatDuration(record.durationMs)).toBe("00:05");
+    expect(formatBytes(record.size)).toBe("4 B");
 
-    // The original recording stays untouched in the library (non-destructive export).
-    const rows = await listRecordings();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].blob.type).toBe("video/webm");
-    expect(rows[0].durationMs).toBe(5000);
-    expect(await exported.arrayBuffer()).not.toStrictEqual(await original.arrayBuffer());
-  });
-
-  it("exports WEBM without any conversion (identity)", async () => {
-    const original = new Blob([new Uint8Array([4, 5])], { type: "video/webm" });
-    const out = await convertRecording(original, "webm", { resolveURL });
-    expect(out).toBe(original);
-    expect((await out.arrayBuffer())).toStrictEqual(await original.arrayBuffer());
+    // The exported blob is the exact stored recording: no conversion or remux.
+    expect(new Uint8Array(await record.blob.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
   });
 
   it("deletes the recording from the library after preview deletion", async () => {
-    const blob = new Blob([new Uint8Array([7])], { type: "video/webm" });
+    const blob = new Blob([new Uint8Array([7])], { type: "video/mp4" });
     await saveRecording("rec_del", blob, { name: "tmp" });
     expect(await listRecordings()).toHaveLength(1);
     await deleteRecording("rec_del");
@@ -80,8 +50,8 @@ describe("preview export pipeline (convert + storage)", () => {
   });
 
   it("keeps recordings isolated: two recordings never overwrite each other", async () => {
-    const a = new Blob([new Uint8Array([1])], { type: "video/webm" });
-    const b = new Blob([new Uint8Array([2, 2])], { type: "video/webm" });
+    const a = new Blob([new Uint8Array([1])], { type: "video/mp4" });
+    const b = new Blob([new Uint8Array([2, 2])], { type: "video/mp4" });
     await saveRecording("first", a, { createdAt: 100 });
     await saveRecording("second", b, { createdAt: 200 });
     const first = await getRecording("first");
@@ -91,17 +61,12 @@ describe("preview export pipeline (convert + storage)", () => {
     expect((await listRecordings()).map((r) => r.id)).toEqual(["second", "first"]);
   });
 
-  it("surfaces conversion failures without losing the stored recording", async () => {
-    class BrokenFFmpeg extends FakeFFmpeg {
-      async exec() { return 1; }
-    }
-    globalThis.FFmpegWASM = { FFmpeg: BrokenFFmpeg };
-    terminateConversion();
-    const blob = new Blob([new Uint8Array([3])], { type: "video/webm" });
-    await saveRecording("rec_fail", blob, { name: "keep me" });
-    await expect(convertRecording((await getRecording("rec_fail")).blob, "mp4", { resolveURL })).rejects.toThrow("FFMPEG_EXIT_1");
-    const rows = await listRecordings();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].name).toBe("keep me");
+  it("defaults legacy rows without metadata to a safe wrapper", async () => {
+    const legacy = new Blob([new Uint8Array([5])], { type: "video/mp4" });
+    await saveRecording("rec_legacy", legacy, {});
+    const record = await getRecording("rec_legacy");
+    expect(record.name).toBe("rec_legacy");
+    expect(record.mimeType).toBe("video/mp4");
+    expect(record.source).toBe("screen");
   });
 });

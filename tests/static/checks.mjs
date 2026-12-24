@@ -47,9 +47,10 @@ await check("manifest: permission allowlist (minimal)", () => {
   assert(!(manifest.permissions || []).includes("<all_urls>"), "<all_urls> must not be requested");
 });
 
-await check("manifest: CSP is minimal and wasm-ready", () => {
+await check("manifest: CSP is minimal (no wasm, no eval)", () => {
   const csp = readJson("manifest.json").content_security_policy?.extension_pages;
-  assert(csp === "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'", `unexpected CSP: ${csp}`);
+  assert(csp === "script-src 'self'; object-src 'self'", `unexpected CSP: ${csp}`);
+  assert(readJson("manifest.json").minimum_chrome_version === "126", "MP4 recording needs Chrome 126+");
 });
 
 await check("manifest: referenced files exist", () => {
@@ -143,8 +144,8 @@ await check("CSS: every url() reference exists and is local", () => {
 
 // ------------------------------------------------------------------ syntax
 await check("syntax: node --check passes for every JS file", () => {
-  const jsFiles = ["background.js", ...walk("common"), ...walk("popup"), ...walk("recorder"), ...walk("preview"), ...walk("library"), ...walk("options"), ...walk("assets/convert")];
-  assert(jsFiles.length >= 10, `suspiciously few JS files: ${jsFiles.length}`);
+  const jsFiles = ["background.js", ...walk("common"), ...walk("popup"), ...walk("recorder"), ...walk("preview"), ...walk("library"), ...walk("options")];
+  assert(jsFiles.length >= 8, `suspiciously few JS files: ${jsFiles.length}`);
   for (const file of jsFiles) {
     const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     assert(result.status === 0, `${file}: ${result.stderr}`);
@@ -177,21 +178,6 @@ await check("security: no remote script/style origins in extension pages", () =>
     assert(!/src="https?:\/\//.test(html), `${page}: remote script tag found`);
     assert(!/href="https?:\/\/[^"]*\.(css|woff2?|js)/.test(html), `${page}: remote asset link found`);
   }
-});
-
-// ------------------------------------------------------- vendored ffmpeg
-await check("build: vendored ffmpeg assets complete and consistent", () => {
-  const manifestPath = "assets/ffmpeg/manifest.json";
-  if (!existsSync(manifestPath)) throw new Error("assets/ffmpeg/manifest.json missing - run npm run vendor:ffmpeg");
-  const manifest = readJson(manifestPath);
-  assert(manifest.core?.threading === "single-threaded", "expected the pinned single-threaded core");
-  for (const entry of manifest.files) {
-    const target = path.join(root, entry.file);
-    assert(existsSync(target), `vendored file missing: ${entry.file}`);
-    assert(statSync(target).size === entry.size, `${entry.file} size drift (rebuild required)`);
-  }
-  const ffmpegEntry = readFileSync("assets/ffmpeg/ffmpeg.js", "utf8");
-  assert(ffmpegEntry.includes("FFmpegWASM"), "ffmpeg.js is not the UMD build (FFmpegWASM global missing)");
 });
 
 // ------------------------------------------------------------------ summary

@@ -9,6 +9,7 @@ function makeEnv() {
     session: new Map(),
     lastError: null,
     getMediaStreamIdResult: "stream-abc",
+    badge: { text: "", title: "", background: null, textColor: null },
   };
   const env = {
     runtime: {
@@ -47,6 +48,20 @@ function makeEnv() {
         },
       },
     },
+    action: {
+      setBadgeText: ({ text }) => {
+        state.badge.text = text;
+      },
+      setBadgeBackgroundColor: ({ color }) => {
+        state.badge.background = color;
+      },
+      setBadgeTextColor: ({ color }) => {
+        state.badge.textColor = color;
+      },
+      setTitle: ({ title }) => {
+        state.badge.title = title;
+      },
+    },
     lastError: () => state.lastError,
     state,
   };
@@ -77,6 +92,7 @@ describe("service worker message router", () => {
     expect(handled).toBe(false);
     await new Promise((r) => setTimeout(r, 10));
     expect(responded).toHaveLength(0);
+    void send;
   });
 
   it("rejects unknown and malformed payloads", async () => {
@@ -86,6 +102,7 @@ describe("service worker message router", () => {
     await expect(send(null)).resolves.toEqual({ ok: false, error: "INVALID_MESSAGE" });
     await expect(send({ type: "GET_TAB_STREAM_ID", tabId: "7" })).resolves.toEqual({ ok: false, error: "INVALID_MESSAGE" });
     await expect(send({ type: "DOWNLOAD_URL", url: 5, filename: 6 })).resolves.toEqual({ ok: false, error: "INVALID_MESSAGE" });
+    await expect(send({ type: "SET_BADGE", text: "123456789" })).resolves.toEqual({ ok: false, error: "INVALID_MESSAGE" });
   });
 
   it("opens the recorder tab with normalized parameters", async () => {
@@ -140,6 +157,37 @@ describe("service worker message router", () => {
     });
   });
 
+  it("shows the recording timer on the badge and full time in the title", async () => {
+    const { env, send } = makeRouter();
+    const response = await send(
+      { type: "SET_BADGE", text: "4:07", title: "RECORDING · 00:04:07" },
+      { id: "test-ext-id", tab: { id: 777 } }
+    );
+    expect(response).toEqual({ ok: true });
+    expect(env.state.badge.text).toBe("4:07");
+    expect(env.state.badge.title).toBe("RECORDING · 00:04:07");
+    expect(env.state.badge.background).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(env.state.badge.textColor).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it("clears the badge when recording ends", async () => {
+    const { env, send } = makeRouter();
+    await send({ type: "SET_BADGE", text: "0:05", title: "RECORDING · 00:00:05" }, { id: "test-ext-id", tab: { id: 777 } });
+    await expect(send({ type: "CLEAR_BADGE" }, { id: "test-ext-id", tab: { id: 777 } })).resolves.toEqual({ ok: true });
+    expect(env.state.badge.text).toBe("");
+    expect(env.state.badge.title).toBe("");
+  });
+
+  it("clears the badge when the owning recorder tab is closed", async () => {
+    const { router, env, send } = makeRouter();
+    await send({ type: "SET_BADGE", text: "1:10", title: "RECORDING · 00:01:10" }, { id: "test-ext-id", tab: { id: 777 } });
+    router.handleTabRemoved(555); // unrelated tab
+    expect(env.state.badge.text).toBe("1:10");
+    router.handleTabRemoved(777);
+    expect(env.state.badge.text).toBe("");
+    expect(env.state.badge.title).toBe("");
+  });
+
   it("downloads only same-origin blob URLs", async () => {
     const { send } = makeRouter();
     await expect(
@@ -168,12 +216,10 @@ describe("service worker message router", () => {
     expect(env.state.downloads[0].filename).toBe("clip.mp4");
   });
 
-  it("keeps .gif and .webm extensions intact", async () => {
+  it("keeps an explicit .mp4 extension intact", async () => {
     const { env, send } = makeRouter();
-    await send({ type: "DOWNLOAD_URL", url: "blob:chrome-extension://test-ext-id/x", filename: "anim.GIF" });
-    await send({ type: "DOWNLOAD_URL", url: "blob:chrome-extension://test-ext-id/x", filename: "raw.webm" });
-    expect(env.state.downloads[0].filename).toBe("anim.GIF");
-    expect(env.state.downloads[1].filename).toBe("raw.webm");
+    await send({ type: "DOWNLOAD_URL", url: "blob:chrome-extension://test-ext-id/x", filename: "session.MP4" });
+    expect(env.state.downloads[0].filename).toBe("session.MP4");
   });
 
   it("propagates download failures", async () => {

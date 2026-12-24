@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
-import { execFileSync } from "node:child_process";
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const TAB_FIXTURE_URL = "http://127.0.0.1:8734/tabpage.html";
@@ -131,19 +130,26 @@ export async function latestCompletedDownload(sw, ext, timeout = 60_000) {
   return found.filename;
 }
 
-export function ffprobeJson(file) {
-  return JSON.parse(
-    execFileSync(
-      "ffprobe",
-      [
-        "-v", "error",
-        "-show_entries", "format=format_name,duration,size:stream=codec_name,codec_type,width,height,nb_frames,r_frame_rate",
-        "-of", "json",
-        file,
-      ],
-      { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }
-    )
-  );
+/**
+ * Lightweight MP4 inspector (no external tools). Reads the file bytes and
+ * checks the container signature plus H.264/AAC sample-entry fourccs, so the
+ * E2E suite works on machines without ffprobe installed.
+ */
+export function inspectMp4(file) {
+  const buf = fs.readFileSync(file);
+  const ftyp = buf.length > 12 && buf.toString("latin1", 4, 8) === "ftyp";
+  const brand = ftyp ? buf.toString("latin1", 8, 12) : "";
+  const text = buf.toString("latin1");
+  return {
+    size: buf.length,
+    ftyp,
+    brand,
+    isMp4: ftyp && /mp4|isom|iso\d|avc1|M4V|dash/.test(brand),
+    hasAvc1: text.includes("avc1"),
+    hasMp4a: text.includes("mp4a"),
+    hasMoov: text.includes("moov"),
+    hasMdat: text.includes("mdat"),
+  };
 }
 
 /** Run a full camera recording session and open its preview page. */

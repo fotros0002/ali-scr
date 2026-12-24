@@ -63,7 +63,7 @@ function makeWrapper(id, blob, meta = {}) {
     id: String(id),
     blob,
     name: typeof meta.name === "string" && meta.name.trim() ? meta.name : String(id),
-    mimeType: meta.mimeType || blob?.type || "video/webm",
+    mimeType: meta.mimeType || blob?.type || "video/mp4",
     size: Number.isFinite(meta.size) ? meta.size : blob?.size || 0,
     durationMs: Number.isFinite(meta.durationMs) ? meta.durationMs : 0,
     source: meta.source || "screen",

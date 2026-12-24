@@ -1,32 +1,20 @@
 import { describe, it, expect } from "vitest";
 import {
-  DEFAULT_FORMAT,
-  FORMATS,
-  MP4_QUALITY,
+  RECORDER_MIME_CANDIDATES,
   sanitizeFilename,
   formatDuration,
+  formatBadgeDuration,
   formatBytes,
   formatTimestamp,
   pickRecorderMime,
-  buildMp4Args,
-  buildGifArgs,
-  buildConvertArgs,
   makeRecordingId,
   defaultRecordingName,
   canTransition,
   isRecordMode,
-  isFormat,
   validateMessage,
 } from "../../common/utils.js";
 
-describe("format mapping", () => {
-  it("defaults to MP4 and exposes the three formats", () => {
-    expect(DEFAULT_FORMAT).toBe("mp4");
-    expect(FORMATS).toEqual(["mp4", "webm", "gif"]);
-    expect(isFormat("mp4")).toBe(true);
-    expect(isFormat("avi")).toBe(false);
-  });
-
+describe("recording modes", () => {
   it("validates record modes", () => {
     expect(isRecordMode("screen")).toBe(true);
     expect(isRecordMode("tab")).toBe(true);
@@ -45,7 +33,7 @@ describe("sanitizeFilename", () => {
 
   it("strips control characters and illegal filesystem characters", () => {
     const out = sanitizeFilename("rec\u0000ording: *?\"<>|x");
-    expect(out).not.toMatch(/[\u0000:*?"<>|]/);
+    expect(out).not.toMatch(/[\u0000:*?\"<>|]/);
     expect(out).toContain("x");
   });
 
@@ -75,12 +63,28 @@ describe("sanitizeFilename", () => {
 });
 
 describe("formatting", () => {
-  it("formats durations as mm:ss and h:mm:ss", () => {
+  it("formats full durations as mm:ss and h:mm:ss", () => {
     expect(formatDuration(0)).toBe("00:00");
     expect(formatDuration(59_400)).toBe("00:59");
     expect(formatDuration(61_000)).toBe("01:01");
     expect(formatDuration(3_661_000)).toBe("1:01:01");
     expect(formatDuration(-5)).toBe("00:00");
+  });
+
+  it("formats compact badge text that stays short", () => {
+    expect(formatBadgeDuration(0)).toBe("0:00");
+    expect(formatBadgeDuration(59_400)).toBe("0:59");
+    expect(formatBadgeDuration(61_000)).toBe("1:01");
+    expect(formatBadgeDuration(599_000)).toBe("9:59");
+    expect(formatBadgeDuration(3_599_000)).toBe("59:59");
+    expect(formatBadgeDuration(3_600_000)).toBe("1h00");
+    expect(formatBadgeDuration(3_661_000)).toBe("1h01");
+    expect(formatBadgeDuration(39_600_000)).toBe("11h00");
+    expect(formatBadgeDuration(-5)).toBe("0:00");
+    // Chrome shows about four characters on the badge; the compact form fits.
+    for (const ms of [0, 59_000, 599_000, 3_599_000, 3_600_000, 39_600_000]) {
+      expect(formatBadgeDuration(ms).length).toBeLessThanOrEqual(5);
+    }
   });
 
   it("formats byte sizes", () => {
@@ -99,63 +103,24 @@ describe("formatting", () => {
   });
 });
 
-describe("recorder mime selection", () => {
-  it("prefers vp9+opus when supported", () => {
-    const supported = (t) => t.includes("vp9");
-    expect(pickRecorderMime(supported)).toBe("video/webm;codecs=vp9,opus");
+describe("direct MP4 recorder mime selection", () => {
+  it("offers only MP4 candidates", () => {
+    expect(RECORDER_MIME_CANDIDATES.length).toBeGreaterThan(0);
+    for (const type of RECORDER_MIME_CANDIDATES) {
+      expect(type.startsWith("video/mp4")).toBe(true);
+    }
   });
 
-  it("falls back through vp8 to bare webm", () => {
-    expect(pickRecorderMime((t) => t.includes("vp8"))).toBe("video/webm;codecs=vp8,opus");
-    expect(pickRecorderMime((t) => t === "video/webm")).toBe("video/webm");
+  it("prefers H.264 + AAC MP4 when supported", () => {
+    const supported = (t) => t === "video/mp4;codecs=avc1,mp4a.40.2";
+    expect(pickRecorderMime(supported)).toBe("video/mp4;codecs=avc1,mp4a.40.2");
+  });
+
+  it("falls back to avc1 and bare mp4, and returns empty when unsupported", () => {
+    expect(pickRecorderMime((t) => t === "video/mp4;codecs=avc1")).toBe("video/mp4;codecs=avc1");
+    expect(pickRecorderMime((t) => t === "video/mp4")).toBe("video/mp4");
+    expect(pickRecorderMime((t) => t.includes("webm"))).toBe("");
     expect(pickRecorderMime(() => false)).toBe("");
-  });
-});
-
-describe("ffmpeg argument builders", () => {
-  it("builds a real H.264 MP4 command", () => {
-    const args = buildMp4Args({ input: "in.webm", output: "out.mp4", crf: 23, hasAudio: true });
-    expect(args).toContain("libx264");
-    expect(args).toContain("-crf");
-    expect(args[args.indexOf("-crf") + 1]).toBe("23");
-    expect(args).toContain("yuv420p");
-    expect(args).toContain("+faststart");
-    expect(args).toContain("aac");
-    expect(args[args.length - 1]).toBe("out.mp4");
-    expect(args[args.indexOf("-i") + 1]).toBe("in.webm");
-  });
-
-  it("omits audio flags for audio-less MP4 exports", () => {
-    const args = buildMp4Args({ input: "i.webm", output: "o.mp4", hasAudio: false });
-    expect(args).not.toContain("aac");
-  });
-
-  it("clamps CRF to the sane range", () => {
-    const args = buildMp4Args({ input: "i", output: "o", crf: 3, hasAudio: false });
-    expect(args[args.indexOf("-crf") + 1]).toBe("14");
-    const args2 = buildMp4Args({ input: "i", output: "o", crf: 99, hasAudio: false });
-    expect(args2[args2.indexOf("-crf") + 1]).toBe("34");
-  });
-
-  it("builds an animated GIF command with palette", () => {
-    const args = buildGifArgs({ input: "in.webm", output: "out.gif" });
-    expect(args).toContain("-an"); // GIF has no audio
-    expect(args.join(" ")).toContain("palettegen");
-    expect(args.join(" ")).toContain("paletteuse");
-    expect(args.join(" ")).toContain("scale=640:-2");
-    expect(args).toContain("-loop");
-    expect(args[args.indexOf("-loop") + 1]).toBe("0");
-    expect(args[args.length - 1]).toBe("out.gif");
-  });
-
-  it("passes WEBM through without transcoding", () => {
-    expect(buildConvertArgs("webm", { input: "i", output: "o" })).toBeNull();
-    expect(buildConvertArgs("mp4", { input: "i", output: "o" })).toBeInstanceOf(Array);
-    expect(buildConvertArgs("gif", { input: "i", output: "o" })).toBeInstanceOf(Array);
-  });
-
-  it("exposes the MP4 quality preset mapping", () => {
-    expect(MP4_QUALITY).toEqual({ high: 18, balanced: 23, compact: 28 });
   });
 });
 
@@ -210,6 +175,8 @@ describe("message validation", () => {
     expect(validateMessage({ type: "GET_TAB_STREAM_ID", tabId: 12 })).not.toBeNull();
     expect(validateMessage({ type: "CLAIM_TAB_STREAM" })).not.toBeNull();
     expect(validateMessage({ type: "DOWNLOAD_URL", url: "blob:chrome-extension://x/y", filename: "a.mp4" })).not.toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "1:05", title: "RECORDING · 00:01:05" })).not.toBeNull();
+    expect(validateMessage({ type: "CLEAR_BADGE" })).not.toBeNull();
   });
 
   it("rejects malformed messages", () => {
@@ -221,5 +188,14 @@ describe("message validation", () => {
     expect(validateMessage({ type: "DOWNLOAD_URL" })).toBeNull();
     expect(validateMessage({ type: "DOWNLOAD_URL", url: 5, filename: "a.mp4" })).toBeNull();
     expect(validateMessage({ type: "TOTALLY_UNKNOWN" })).toBeNull();
+  });
+
+  it("bounds badge payloads", () => {
+    expect(validateMessage({ type: "SET_BADGE" })).toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "" })).toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "   " })).toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "123456789" })).toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "1:05", title: 42 })).toBeNull();
+    expect(validateMessage({ type: "SET_BADGE", text: "1:05", title: "x".repeat(161) })).toBeNull();
   });
 });

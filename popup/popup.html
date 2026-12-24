@@ -10,68 +10,37 @@
 <main class="popup">
   <header class="brand">
     <div class="brand-mark" aria-hidden="true">A<span class="dot"></span></div>
-    <div class="brand-text">
-      <strong data-i18n="app_name">Ali Screen Recorder</strong>
-      <small data-i18n="tagline">Capture every moment</small>
-    </div>
+    <strong data-i18n="app_name">Ali Screen Recorder</strong>
     <button id="language" class="lang" aria-label="Change language" data-i18n-attr="aria-label:nav_settings">EN</button>
   </header>
-
-  <section class="hero">
-    <div class="eyebrow" data-i18n="ready">READY WHEN YOU ARE</div>
-    <h1 data-i18n="headline">What would you like to record?</h1>
-    <p data-i18n="subhead">Choose a source. Your recordings stay on your device.</p>
-  </section>
 
   <section class="modes" role="radiogroup" aria-label="Recording source" data-i18n-attr="aria-label:capture_source">
     <button class="mode selected" data-mode="screen" role="radio" aria-checked="true">
       <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
       <b data-i18n="screen">Screen</b>
-      <small data-i18n="screen_desc">Entire screen or window</small>
       <i class="check" aria-hidden="true">&#10003;</i>
     </button>
     <button class="mode" data-mode="tab" role="radio" aria-checked="false">
       <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.7h.01M9 6.7h.01"/></svg>
       <b data-i18n="tab">Browser tab</b>
-      <small data-i18n="tab_desc">A single Chrome tab</small>
       <i class="check" aria-hidden="true">&#10003;</i>
     </button>
     <button class="mode" data-mode="camera" role="radio" aria-checked="false">
       <svg class="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="3"/><path d="M17 10.5 21 8v8l-4-2.5"/></svg>
       <b data-i18n="camera">Camera</b>
-      <small data-i18n="camera_desc">Camera and microphone</small>
       <i class="check" aria-hidden="true">&#10003;</i>
     </button>
   </section>
   <p id="tab-note" class="tab-note hidden" data-i18n="tab_note">The currently active tab will be captured</p>
 
-  <section class="settings">
-    <div class="settings-info">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-      <div><b data-i18n="microphone">Microphone</b><small data-i18n="mic_hint">Include your voice</small></div>
-    </div>
-    <label class="switch"><input id="mic" type="checkbox" checked><span aria-hidden="true"></span></label>
-  </section>
-
-  <section class="settings">
-    <div class="settings-info">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
-      <div><b data-i18n="system_audio">System / tab audio</b><small data-i18n="system_audio_hint">Capture computer or tab sound</small></div>
-    </div>
-    <label class="switch"><input id="sysAudio" type="checkbox" checked><span aria-hidden="true"></span></label>
-  </section>
-
-  <section class="settings">
-    <div class="settings-info">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v4l-6 4v6l-2 2v-8L5 8z"/></svg>
-      <div><b data-i18n="export_format">Export format</b><small id="format-hint" data-i18n="format_mp4">MP4 · H.264 (default)</small></div>
-    </div>
-    <select id="format" class="format-select" aria-label="Export format" data-i18n-attr="aria-label:export_format">
-      <option value="mp4" selected>MP4</option>
-      <option value="webm">WEBM</option>
-      <option value="gif">GIF</option>
-    </select>
-  </section>
+  <label class="setting">
+    <span data-i18n="microphone">Microphone</span>
+    <span class="switch"><input id="mic" type="checkbox" checked><span aria-hidden="true"></span></span>
+  </label>
+  <label class="setting">
+    <span data-i18n="system_audio">System / tab audio</span>
+    <span class="switch"><input id="sysAudio" type="checkbox" checked><span aria-hidden="true"></span></span>
+  </label>
 
   <button id="start" class="start">
     <span class="rec-dot" aria-hidden="true"></span>
@@ -81,7 +50,6 @@
   <p id="error" class="error hidden" role="alert"></p>
 
   <footer>
-    <span class="privacy-dot" aria-hidden="true"></span>
     <span data-i18n="privacy">Private by design · No uploads</span>
     <a href="../library/library.html" target="_blank" data-i18n="recordings">Recordings</a>
     <a href="../options/options.html" target="_blank" data-i18n="nav_settings">Settings</a>

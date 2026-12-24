@@ -5,13 +5,16 @@ test("extension loads and every page opens without console errors", async ({ con
   expect(extId).toMatch(/^[a-p]{32}$/);
   expect(sw.url()).toContain("background.js");
 
-  // Popup
+  // Popup (compact, no format selector)
   const { page, consoleErrors } = await openPage(context, extId, "popup/popup.html");
   await expect(page.locator(".mode")).toHaveCount(3);
-  await expect(page.locator("#format")).toHaveValue("mp4");
+  await expect(page.locator("#format")).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveCount(0);
   await expect(page.locator("#start")).toBeEnabled();
   await expect(page.locator("#mic")).toBeChecked();
   await expect(page.locator("footer a")).toHaveCount(2);
+  const bodyBox = await page.locator("body").boundingBox();
+  expect(bodyBox.width).toBeLessThanOrEqual(320);
   expect(consoleErrors).toEqual([]);
 
   // Library (empty state)
@@ -20,10 +23,12 @@ test("extension loads and every page opens without console errors", async ({ con
   await expect(library.page.locator("#empty-cta")).toBeEnabled();
   expect(library.consoleErrors).toEqual([]);
 
-  // Options
+  // Options (no format/quality/engine controls)
   const options = await openPage(context, extId, "options/options.html");
-  await expect(options.page.locator("#format")).toHaveValue("mp4");
-  await expect(options.page.locator("#quality")).toHaveValue("balanced");
+  await expect(options.page.locator("#lang")).toHaveValue("en");
+  await expect(options.page.locator("#format")).toHaveCount(0);
+  await expect(options.page.locator("#quality")).toHaveCount(0);
+  await expect(options.page.locator("#engine-status")).toHaveCount(0);
   expect(options.consoleErrors).toEqual([]);
 
   // Preview with an unknown id shows a handled error instead of crashing
@@ -40,5 +45,7 @@ test("manifest exposes exactly the minimal permission set", async ({ sw }) => {
   expect([...manifest.permissions].sort()).toEqual(["activeTab", "downloads", "storage", "tabCapture", "unlimitedStorage"]);
   expect(manifest.host_permissions).toBeUndefined();
   expect(manifest.manifest_version).toBe(3);
-  expect(manifest.content_security_policy.extension_pages).toBe("script-src 'self' 'wasm-unsafe-eval'; object-src 'self'");
+  expect(manifest.version).toBe("1.2.0");
+  expect(manifest.minimum_chrome_version).toBe("126");
+  expect(manifest.content_security_policy.extension_pages).toBe("script-src 'self'; object-src 'self'");
 });

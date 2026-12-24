@@ -11,7 +11,7 @@
   <header>
     <a href="../library/library.html" class="brand">
       <span class="logo" aria-hidden="true">A</span>
-      <span><b data-i18n="app_name">Ali Screen Recorder</b><small>PREVIEW &amp; EXPORT</small></span>
+      <span><b data-i18n="app_name">Ali Screen Recorder</b><small>PREVIEW</small></span>
     </a>
     <span class="saved" data-i18n="saved_locally">Saved locally</span>
   </header>
@@ -19,7 +19,7 @@
   <div class="heading">
     <div class="eyebrow" data-i18n="your_recording">YOUR RECORDING</div>
     <h1 data-i18n="preview_heading">Looking good.</h1>
-    <p data-i18n="preview_sub">Preview your capture and choose an export format.</p>
+    <p data-i18n="preview_sub">Preview your capture and download the MP4 file.</p>
   </div>
 
   <section class="layout">
@@ -49,38 +49,8 @@
         <div><span data-i18n="meta_source">Source</span><b id="meta-source">-</b></div>
       </div>
 
-      <h2 data-i18n="export_format">Export format</h2>
-      <div class="formats" role="radiogroup" aria-label="Export format" data-i18n-attr="aria-label:export_format">
-        <button data-format="mp4" class="format active" role="radio" aria-checked="true">
-          <b>MP4</b><small data-i18n="mp4_desc">H.264 + AAC · Recommended</small><span aria-hidden="true">&#10003;</span>
-        </button>
-        <button data-format="webm" class="format" role="radio" aria-checked="false">
-          <b>WEBM</b><small data-i18n="webm_desc">Original recording · Fast</small><span aria-hidden="true">&#10003;</span>
-        </button>
-        <button data-format="gif" class="format" role="radio" aria-checked="false">
-          <b>GIF</b><small data-i18n="gif_desc">Animated image · No audio</small><span aria-hidden="true">&#10003;</span>
-        </button>
-      </div>
-
-      <div class="quality" id="quality-row">
-        <label for="quality" data-i18n="mp4_quality">MP4 quality</label>
-        <select id="quality">
-          <option value="high" data-i18n="q_high">High quality (larger file)</option>
-          <option value="balanced" selected data-i18n="q_balanced">Balanced</option>
-          <option value="compact" data-i18n="q_compact">Smaller file (lower quality)</option>
-        </select>
-      </div>
-
-      <div id="progress-wrap" class="progress-wrap hidden">
-        <div class="progress-bar"><div id="progress-fill"></div></div>
-        <div class="progress-meta">
-          <span id="progress-text">0%</span>
-          <button id="cancel-convert" class="ghost-small hidden" data-i18n="cancel_convert">Cancel conversion</button>
-        </div>
-      </div>
-
-      <button id="download" class="download">Download MP4</button>
-      <p id="message" class="message">MP4 export uses H.264 for broad compatibility.</p>
+      <button id="download" class="download" data-i18n="download_mp4">Download MP4</button>
+      <p id="message" class="message" data-i18n="msg_mp4">MP4 is recorded directly (H.264/AAC) with no conversion step.</p>
       <p id="error" class="error hidden" role="alert"></p>
     </aside>
   </section>
@@ -90,9 +60,6 @@
     <button id="delete" data-i18n="delete_recording">Delete recording</button>
   </footer>
 </main>
-<!-- FFmpeg WASM engine (UMD build, defines window.FFmpegWASM) must load as a
-     classic script BEFORE the ES module code that uses it runs. -->
-<script src="../assets/ffmpeg/ffmpeg.js"></script>
 <script type="module" src="preview.js"></script>
 </body>
 </html>

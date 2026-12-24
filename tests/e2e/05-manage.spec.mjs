@@ -66,7 +66,8 @@ test("interface switches to Persian RTL and Chinese correctly", async ({ context
   // popup follows the stored language and becomes RTL
   const { page: popup } = await openPage(context, extId, "popup/popup.html");
   await expect(popup.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(popup.locator("h1")).toContainText("چه چیزی");
+  await expect(popup.locator("#start")).toContainText("شروع ضبط");
+  await expect(popup.locator("#language")).toHaveText("FA");
 
   // recorder status chip is localized
   const { page: recorder } = await openRecorder(context, extId, { mode: "screen" });

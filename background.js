@@ -2,8 +2,8 @@
  * MV3 service worker.
  *
  * Responsibilities: open the recorder tab, broker tab-capture stream IDs,
- * hand the popup-acquired stream ID to the recorder tab, and drive
- * chrome.downloads for locally generated files.
+ * hand the popup-acquired stream ID to the recorder tab, show the recording
+ * timer on the action badge, and drive chrome.downloads for local files.
  *
  * Security: messages from other extensions/origins are ignored, blob: URLs
  * are only accepted for this extension's own origin, and filenames are
@@ -15,6 +15,9 @@
  */
 import { validateMessage, sanitizeFilename } from "./common/utils.js";
 
+const BADGE_BACKGROUND = "#e5484d";
+const BADGE_TEXT_COLOR = "#ffffff";
+
 function safeRespond(sendResponse, payload) {
   try {
     sendResponse(payload);
@@ -24,7 +27,22 @@ function safeRespond(sendResponse, payload) {
 }
 
 export function createMessageRouter(env) {
-  const { runtime, tabs, tabCapture, downloads, storage } = env;
+  const { runtime, tabs, tabCapture, downloads, storage, action } = env;
+  let badgeTabId = null;
+
+  /** Apply or clear the action badge; badge APIs are best-effort. */
+  function applyBadge(text, title) {
+    try {
+      action?.setBadgeText?.({ text });
+      if (text) {
+        action?.setBadgeBackgroundColor?.({ color: BADGE_BACKGROUND });
+        action?.setBadgeTextColor?.({ color: BADGE_TEXT_COLOR });
+      }
+      action?.setTitle?.({ title: title || "" });
+    } catch {
+      /* Badge updates must never break recording or messaging. */
+    }
+  }
 
   function route(message, sender, sendResponse) {
     if (sender?.id !== runtime.id) return false; // ignore foreign senders
@@ -88,7 +106,21 @@ export function createMessageRouter(env) {
       return false;
     }
 
-  if (valid.type === "DOWNLOAD_URL") {
+    if (valid.type === "SET_BADGE") {
+      badgeTabId = sender?.tab?.id ?? null;
+      applyBadge(valid.text, valid.title || "");
+      safeRespond(sendResponse, { ok: true });
+      return false;
+    }
+
+    if (valid.type === "CLEAR_BADGE") {
+      badgeTabId = null;
+      applyBadge("", "");
+      safeRespond(sendResponse, { ok: true });
+      return false;
+    }
+
+    if (valid.type === "DOWNLOAD_URL") {
       const allowedPrefix = `blob:chrome-extension://${runtime.id}/`;
       if (!valid.url.startsWith(allowedPrefix)) {
         safeRespond(sendResponse, { ok: false, error: "URL_NOT_ALLOWED" });
@@ -111,7 +143,15 @@ export function createMessageRouter(env) {
     return false;
   }
 
-  return { route };
+  /** Clear the badge when the recorder tab that owns it is closed. */
+  function handleTabRemoved(tabId) {
+    if (badgeTabId != null && tabId === badgeTabId) {
+      badgeTabId = null;
+      applyBadge("", "");
+    }
+  }
+
+  return { route, handleTabRemoved };
 }
 
 // Real runtime registration (skipped in Node test environment).
@@ -122,8 +162,10 @@ if (typeof chrome !== "undefined" && chrome?.runtime?.onMessage) {
     tabCapture: chrome.tabCapture,
     downloads: chrome.downloads,
     storage: chrome.storage,
+    action: chrome.action,
     lastError: () => chrome.runtime.lastError,
   };
   const router = createMessageRouter(env);
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => router.route(message, sender, sendResponse));
+  chrome.tabs.onRemoved?.addListener((tabId) => router.handleTabRemoved(tabId));
 }

@@ -3,39 +3,14 @@
  * No chrome.* dependencies here so the module runs in Node as well.
  */
 
-/** Supported export formats and their mapping. MP4 is the default. */
-const FORMATS = ["mp4", "webm", "gif"];
-const DEFAULT_FORMAT = "mp4";
-
-const FORMAT_MIME = {
-  mp4: "video/mp4",
-  webm: "video/webm",
-  gif: "image/gif",
-};
-
-const FORMAT_EXT = {
-  mp4: "mp4",
-  webm: "webm",
-  gif: "gif",
-};
-
-/** MP4 quality presets -> H.264 CRF (lower = better quality). */
-const MP4_QUALITY = {
-  high: 18,
-  balanced: 23,
-  compact: 28,
-};
-const DEFAULT_MP4_QUALITY = "balanced";
-
-/** GIF export tuning (no audio in GIF by definition). */
-const GIF_FPS = 12;
-const GIF_WIDTH = 640;
-
+/**
+ * MediaRecorder records MP4 directly (H.264 + AAC), built into Chrome 126+.
+ * No post-processing or external encoder is involved.
+ */
 const RECORDER_MIME_CANDIDATES = [
-  "video/webm;codecs=vp9,opus",
-  "video/webm;codecs=vp8,opus",
-  "video/webm;codecs=h264,opus",
-  "video/webm",
+  "video/mp4;codecs=avc1,mp4a.40.2",
+  "video/mp4;codecs=avc1",
+  "video/mp4",
 ];
 
 const RECORD_MODES = ["screen", "tab", "camera"];
@@ -74,10 +49,6 @@ function isRecordMode(mode) {
   return RECORD_MODES.includes(mode);
 }
 
-function isFormat(format) {
-  return FORMATS.includes(format);
-}
-
 /**
  * Sanitize a user-supplied file name for use with chrome.downloads and the
  * filesystem. Blocks path traversal, control characters, reserved Windows
@@ -100,12 +71,6 @@ function sanitizeFilename(name, fallback = "ali-recording") {
   return stem;
 }
 
-function clamp(value, min, max) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return min;
-  return Math.min(max, Math.max(min, Math.round(n)));
-}
-
 /** mm:ss (or h:mm:ss) timer text; always Latin digits for tabular alignment. */
 function formatDuration(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -115,6 +80,22 @@ function formatDuration(ms) {
   const mm = String(m).padStart(2, "0");
   const ss = String(s).padStart(2, "0");
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * Compact toolbar badge text. Chrome shows about four characters on the
+ * action badge, so keep it short and readable:
+ *   under 1 hour -> "M:SS" (e.g. "4:07", "12:30")
+ *   1 hour or more -> "HhMM" (e.g. "1h05")
+ * The full formatDuration() value goes to the tooltip (chrome.action.setTitle).
+ */
+function formatBadgeDuration(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h${String(m).padStart(2, "0")}`;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 function formatBytes(bytes) {
@@ -142,7 +123,7 @@ function formatTimestamp(ms, locale = "en") {
   }
 }
 
-/** Pick the best supported MediaRecorder MIME type. */
+/** Pick the best supported MediaRecorder MIME type (MP4 only). */
 function pickRecorderMime(supported = (t) => MediaRecorder?.isTypeSupported?.(t) ?? false) {
   for (const type of RECORDER_MIME_CANDIDATES) {
     if (supported(type)) return type;
@@ -150,40 +131,11 @@ function pickRecorderMime(supported = (t) => MediaRecorder?.isTypeSupported?.(t)
   return "";
 }
 
-/** Pure FFmpeg argument builders (unit-tested; convert.js consumes them). */
-function buildMp4Args({ input, output, crf = MP4_QUALITY[DEFAULT_MP4_QUALITY], hasAudio = true }) {
-  const args = ["-i", input, "-c:v", "libx264", "-preset", "superfast", "-crf", String(clamp(crf, 14, 34)), "-pix_fmt", "yuv420p"];
-  if (hasAudio) args.push("-c:a", "aac", "-b:a", "128k");
-  args.push("-movflags", "+faststart", output);
-  return args;
-}
-
-function buildGifArgs({ input, output, fps = GIF_FPS, width = GIF_WIDTH }) {
-  return [
-    "-i", input,
-    "-an",
-    "-vf", `fps=${clamp(fps, 5, 20)},scale=${clamp(width, 160, 1280)}:-2:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer`,
-    "-loop", "0",
-    output,
-  ];
-}
-
-/**
- * Build the FFmpeg command for a target format. `webm` intentionally returns
- * null: the original MediaRecorder file IS a valid WebM and is exported
- * without transcoding (never renamed to another container).
- */
-function buildConvertArgs(format, { input, output, crf, hasAudio }) {
-  if (format === "mp4") return buildMp4Args({ input, output, crf, hasAudio });
-  if (format === "gif") return buildGifArgs({ input, output });
-  return null;
-}
-
 function makeRecordingId(now = Date.now(), random = Math.random()) {
   return `rec_${now.toString(36)}_${random.toString(36).slice(2, 8)}`;
 }
 
-/** Default recording title, e.g. "Ali recording 2026-12-24 17-05-44". */
+/** Default recording title, e.g. "ali-recording-2026-12-24_17-05-44". */
 function defaultRecordingName(now = Date.now()) {
   const d = new Date(now);
   const p = (n) => String(n).padStart(2, "0");
@@ -208,36 +160,31 @@ function validateMessage(message) {
       if (typeof message.url !== "string") return null;
       if (typeof message.filename !== "string") return null;
       return message;
+    case "SET_BADGE":
+      if (typeof message.text !== "string") return null;
+      if (!message.text.trim() || message.text.length > 8) return null;
+      if (message.title != null && (typeof message.title !== "string" || message.title.length > 160)) return null;
+      return message;
+    case "CLEAR_BADGE":
+      return message;
     default:
       return null;
   }
 }
 
 export {
-  FORMATS,
-  DEFAULT_FORMAT,
-  FORMAT_MIME,
-  FORMAT_EXT,
-  MP4_QUALITY,
-  DEFAULT_MP4_QUALITY,
-  GIF_FPS,
-  GIF_WIDTH,
   RECORDER_MIME_CANDIDATES,
   RECORD_MODES,
   RECORDER_STATES,
   RECORDER_TRANSITIONS,
   canTransition,
   isRecordMode,
-  isFormat,
   sanitizeFilename,
-  clamp,
   formatDuration,
+  formatBadgeDuration,
   formatBytes,
   formatTimestamp,
   pickRecorderMime,
-  buildMp4Args,
-  buildGifArgs,
-  buildConvertArgs,
   makeRecordingId,
   defaultRecordingName,
   validateMessage,

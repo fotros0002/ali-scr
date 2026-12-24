@@ -24,28 +24,6 @@
   </section>
 
   <section>
-    <b data-i18n="export_format">Export format</b>
-    <div class="row">
-      <div class="field">
-        <label for="format" data-i18n="default_format">Default export format</label>
-        <select id="format">
-          <option value="mp4">MP4</option>
-          <option value="webm">WEBM</option>
-          <option value="gif">GIF</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="quality" data-i18n="default_quality">Default MP4 quality</label>
-        <select id="quality">
-          <option value="high" data-i18n="q_high">High quality (larger file)</option>
-          <option value="balanced" data-i18n="q_balanced">Balanced</option>
-          <option value="compact" data-i18n="q_compact">Smaller file (lower quality)</option>
-        </select>
-      </div>
-    </div>
-  </section>
-
-  <section>
     <b data-i18n="defaults_capture">New recordings</b>
     <label class="check"><input id="mic" type="checkbox"><span data-i18n="defaults_mic">Include microphone by default</span></label>
     <label class="check"><input id="sysAudio" type="checkbox"><span data-i18n="defaults_system">Include system / tab audio by default</span></label>
@@ -60,13 +38,8 @@
   </section>
 
   <section>
-    <b data-i18n="engine_title">MP4 conversion engine</b>
-    <p id="engine-status" class="desc">…</p>
-  </section>
-
-  <section>
     <b data-i18n="privacy_title">Privacy</b>
-    <p class="desc" data-i18n="privacy_body">Recordings are stored only in this browser (IndexedDB). Nothing is uploaded to any server. Conversion runs locally via WebAssembly.</p>
+    <p class="desc" data-i18n="privacy_body">Recordings are stored only in this browser (IndexedDB). Nothing is uploaded to any server. No conversion or external engine is used.</p>
   </section>
 
   <section>

@@ -3,6 +3,7 @@ import { saveRecording } from "../common/storage.js";
 import {
   canTransition,
   defaultRecordingName,
+  formatBadgeDuration,
   formatBytes,
   formatDuration,
   isRecordMode,
@@ -31,6 +32,7 @@ let cancelled = false;
 let sourceEnded = false;
 let lastRecordingId = null;
 let lastResult = null;
+let lastBadgeText = "";
 
 function t(key, params2) {
   return setLanguage(lang).t(key, params2);
@@ -80,12 +82,47 @@ function timerText(ms) {
   return formatDuration(ms);
 }
 
+/** Badge messages are best-effort; the service worker owns the badge itself. */
+function sendBadge(message) {
+  try {
+    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return;
+    chrome.runtime.sendMessage(message).catch(() => {});
+  } catch {
+    /* Badge updates must never interrupt recording. */
+  }
+}
+
+/**
+ * Push the elapsed time to the toolbar badge once per second. The badge shows
+ * a compact form ("M:SS" / "HhMM"); the tooltip carries the full time.
+ */
+function publishBadge(ms) {
+  const text = formatBadgeDuration(ms);
+  if (text === lastBadgeText) return;
+  lastBadgeText = text;
+  sendBadge({
+    type: "SET_BADGE",
+    text,
+    title: `${t("status_recording")} · ${formatDuration(ms)}`,
+  });
+}
+
+function clearBadge() {
+  if (!lastBadgeText) return;
+  lastBadgeText = "";
+  sendBadge({ type: "CLEAR_BADGE" });
+}
+
 function startTimer() {
   startedAt = Date.now();
+  lastBadgeText = "";
   $("#timer").textContent = timerText(0);
   $("#timer").classList.add("on");
+  publishBadge(0);
   timerId = setInterval(() => {
-    $("#timer").textContent = timerText(Date.now() - startedAt);
+    const elapsed = Date.now() - startedAt;
+    $("#timer").textContent = timerText(elapsed);
+    publishBadge(elapsed);
   }, 250);
 }
 
@@ -97,6 +134,7 @@ function stopTimer() {
 /** Release every captured resource: tracks, audio graph, recorder, timers. */
 function cleanupCapture() {
   stopTimer();
+  clearBadge();
   for (const s of [stream, micStream]) {
     s?.getTracks().forEach((track) => track.stop());
   }
@@ -242,9 +280,15 @@ async function start() {
   stream.getVideoTracks()[0]?.addEventListener("ended", describeSourceEnded);
 
   const mimeType = pickRecorderMime();
+  if (!mimeType) {
+    cleanupCapture();
+    showError("err_mp4_unsupported");
+    setState("idle");
+    return;
+  }
   const videoBitsPerSecond = mode === "camera" ? 2500000 : 5000000;
   try {
-    recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond } : { videoBitsPerSecond });
+    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
   } catch (error) {
     cleanupCapture();
     setState("idle");
@@ -262,7 +306,8 @@ async function start() {
   };
   recorder.onstop = onRecorderStop;
   try {
-    recorder.start(1000);
+    // Direct MP4: record in one piece so the MP4 muxer finalizes a complete file.
+    recorder.start();
   } catch (error) {
     cleanupCapture();
     setState("idle");
@@ -275,6 +320,7 @@ async function start() {
 
 function stopRecording() {
   if (state !== "recording" || !recorder || recorder.state !== "recording") return;
+  clearBadge();
   setState("stopping");
   recorder.stop(); // onstop -> onRecorderStop
 }
@@ -301,7 +347,7 @@ async function onRecorderStop() {
     if (!chunks.length) {
       throw new Error("EMPTY_RECORDING");
     }
-    const blob = new Blob(chunks, { type: recorder?.mimeType || "video/webm" });
+    const blob = new Blob(chunks, { type: "video/mp4" });
     chunks = [];
     lastRecordingId = makeRecordingId();
     lastResult = await saveRecording(lastRecordingId, blob, {
@@ -376,6 +422,7 @@ function wireUi() {
   });
   window.addEventListener("unload", () => {
     if (state === "recording") cancelled = true;
+    clearBadge();
     for (const s of [stream, micStream]) s?.getTracks().forEach((track) => track.stop());
     if (audioContext) { try { audioContext.close(); } catch { /* noop */ } }
   });
@@ -385,6 +432,7 @@ async function init() {
   lang = await loadLanguage();
   ui = setLanguage(lang);
   applyI18n(lang);
+  sendBadge({ type: "CLEAR_BADGE" }); // clear any stale badge from a previous session
   setState("idle");
   wireUi();
 }

@@ -23,9 +23,6 @@ jobs:
       - name: Install dependencies from lockfile
         run: npm ci
 
-      - name: Vendor FFmpeg WASM runtime
-        run: npm run vendor:ffmpeg
-
       - name: Static checks (manifest, locales, paths, security)
         run: npm run test:static
 
@@ -57,13 +54,10 @@ jobs:
       - name: Install dependencies from lockfile
         run: npm ci
 
-      - name: Install system tools (ffmpeg for codec verification, Xvfb for headed Chrome)
+      - name: Install system tools (Xvfb for headed Chrome)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg xvfb
-
-      - name: Vendor FFmpeg WASM runtime
-        run: npm run vendor:ffmpeg
+          sudo apt-get install -y --no-install-recommends xvfb
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

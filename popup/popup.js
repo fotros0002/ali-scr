@@ -1,5 +1,4 @@
 import { applyI18n, loadLanguage, saveLanguage, setLanguage } from "../common/i18n.js";
-import { DEFAULT_FORMAT, FORMATS, isFormat } from "../common/utils.js";
 
 const LANG_CYCLE = ["fa", "en", "zh"];
 const LANG_BADGE = { fa: "FA", en: "EN", zh: "\u4E2D" };
@@ -12,11 +11,6 @@ function show(errorKey, detail) {
   const el = $("#error");
   el.textContent = [setLanguage(lang).t(errorKey), detail].filter(Boolean).join(" ");
   el.classList.remove("hidden");
-}
-
-function updateFormatHint() {
-  const format = $("#format").value;
-  $("#format-hint").innerHTML = setLanguage(lang).t(`format_${format}`);
 }
 
 function selectMode(next) {
@@ -93,29 +87,24 @@ async function startRecording() {
   }
 }
 
+function syncLanguageButton() {
+  $("#language").textContent = LANG_BADGE[lang];
+  $("#language").setAttribute("aria-label", setLanguage(lang).t("nav_settings"));
+}
+
 async function init() {
   lang = await loadLanguage();
   applyI18n(lang);
-  $("#language").textContent = LANG_BADGE[lang];
-  $("#language").setAttribute("aria-label", setLanguage(lang).t("nav_settings"));
+  syncLanguageButton();
 
-  const stored = await chrome.storage.local.get(["defaultFormat", "defaults"]);
-  const format = isFormat(stored.defaultFormat) ? stored.defaultFormat : DEFAULT_FORMAT;
-  $("#format").value = format;
+  const stored = await chrome.storage.local.get("defaults");
   $("#mic").checked = stored.defaults?.mic !== false;
   $("#sysAudio").checked = stored.defaults?.sysAudio !== false;
-  updateFormatHint();
 
   document.querySelectorAll(".mode").forEach((button) => {
     button.addEventListener("click", () => selectMode(button.dataset.mode));
   });
 
-  $("#format").addEventListener("change", async () => {
-    const value = $("#format").value;
-    if (!FORMATS.includes(value)) return;
-    await chrome.storage.local.set({ defaultFormat: value });
-    updateFormatHint();
-  });
   $("#mic").addEventListener("change", async () => {
     await chrome.storage.local.set({ defaults: { mic: $("#mic").checked, sysAudio: $("#sysAudio").checked } });
   });
@@ -127,8 +116,7 @@ async function init() {
     lang = LANG_CYCLE[(LANG_CYCLE.indexOf(lang) + 1) % LANG_CYCLE.length];
     await saveLanguage(lang);
     applyI18n(lang);
-    $("#language").textContent = LANG_BADGE[lang];
-    updateFormatHint();
+    syncLanguageButton();
   });
 
   $("#start").addEventListener("click", startRecording);

@@ -2,10 +2,9 @@
 /**
  * Build the installable extension package.
  *
- * 1. Verifies the vendored FFmpeg runtime is present (vendor:ffmpeg runs first).
- * 2. Collects exactly the runtime allowlist (no tests, docs, node_modules).
- * 3. Packs dist/ali-screen-recorder-v<version>.zip (store-ready).
- * 4. Verifies the archive with Python's zipfile (testzip + entry count).
+ * 1. Collects exactly the runtime allowlist (no tests, docs, node_modules).
+ * 2. Packs dist/ali-screen-recorder-v<version>.zip (store-ready).
+ * 3. Verifies the archive with Python's zipfile (testzip + entry count).
  */
 import { readFile, stat, mkdir } from "node:fs/promises";
 import { existsSync, createWriteStream } from "node:fs";
@@ -25,12 +24,6 @@ const RUNTIME_FILES = [
   "common/utils.js",
   "common/i18n.js",
   "common/storage.js",
-  "assets/convert/convert.js",
-  "assets/ffmpeg/ffmpeg.js",
-  "assets/ffmpeg/814.ffmpeg.js",
-  "assets/ffmpeg/ffmpeg-core.js",
-  "assets/ffmpeg/ffmpeg-core.wasm",
-  "assets/ffmpeg/manifest.json",
   "popup/popup.html",
   "popup/popup.css",
   "popup/popup.js",
@@ -62,7 +55,6 @@ const RUNTIME_FILES = [
 for (const file of RUNTIME_FILES) {
   if (!existsSync(path.join(root, file))) {
     console.error(`[build] missing runtime file: ${file}`);
-    console.error("[build] did you run `npm run vendor:ffmpeg`?");
     process.exit(1);
   }
 }
