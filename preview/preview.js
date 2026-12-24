@@ -42,7 +42,7 @@ function renderProgress(ratio) {
   const percent = Math.round((ratio ?? 0) * 100);
   $("#progress-wrap").classList.remove("hidden");
   $("#progress-fill").style.width = `${Math.min(100, percent)}%`;
-  $("#progress-text").textContent = `${percent}%`;
+  $("#progress-text").textContent = t("converting", { percent });
 }
 
 function render() {
