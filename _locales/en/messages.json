@@ -1,1 +1,29 @@
-{"extension_name":{"message":"Ali Screen Recorder"},"extension_description":{"message":"Record your screen, browser tabs, and camera."}}
+{
+  "extension_name": {
+    "message": "Ali Screen Recorder"
+  },
+  "extension_description": {
+    "message": "Record your screen, browser tabs, and camera."
+  },
+  "preview_mp4_info": {
+    "message": "MP4 format (H.264)"
+  },
+  "preview_edit": {
+    "message": "Edit"
+  },
+  "preview_mp4_editor_info": {
+    "message": "High quality for editing"
+  },
+  "export": {
+    "message": "Download"
+  },
+  "recording": {
+    "message": "Recording"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "start_capture": {
+    "message": "Start recording"
+  }
+}
