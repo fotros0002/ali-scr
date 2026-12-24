@@ -1,3 +1,16 @@
 node_modules/
-.DS_Store
+assets/ffmpeg/
+dist/
+test-results/
+playwright-report/
+.qa-artifacts/
 *.log
+.DS_Store
+*.webm
+*.mp4
+*.gif
+!tests/fixtures/*.webm
+!docs/qa-evidence/*.webm
+!docs/qa-evidence/*.mp4
+!docs/qa-evidence/*.gif
+.env
