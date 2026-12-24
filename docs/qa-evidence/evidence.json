@@ -1,0 +1,144 @@
+{
+  "generatedAt": "2026-12-24T12:17:07.911Z",
+  "environment": {
+    "node": "v24.23.0",
+    "chromium": "Playwright bundled Chromium (headed under Xvfb)",
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers"
+  },
+  "pipeline": "preview.html loads assets/ffmpeg/ffmpeg.js (UMD 0.12.15) + @ffmpeg/core 0.12.10 single-threaded; conversion via convertRecording() exactly as shipped",
+  "fixture": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "vp8",
+        "codec_type": "video",
+        "width": 640,
+        "height": 480,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "30/1"
+      },
+      {
+        "index": 1,
+        "codec_name": "opus",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 1,
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "format_name": "matroska,webm",
+      "duration": "3.008000",
+      "size": "112840",
+      "bit_rate": "300106"
+    }
+  },
+  "outputs": {
+    "mp4": {
+      "conversion": {
+        "ms": 1501,
+        "size": 91677,
+        "mime": "video/mp4"
+      },
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 640,
+            "height": 480,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "30/1",
+            "nb_frames": "90"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 1,
+            "r_frame_rate": "0/0",
+            "nb_frames": "142"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "3.007000",
+          "size": "91677",
+          "bit_rate": "243902"
+        }
+      }
+    },
+    "webm": {
+      "conversion": {
+        "ms": 1,
+        "size": 112840,
+        "mime": "video/webm"
+      },
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "vp8",
+            "codec_type": "video",
+            "width": 640,
+            "height": 480,
+            "pix_fmt": "yuv420p",
+            "r_frame_rate": "30/1"
+          },
+          {
+            "index": 1,
+            "codec_name": "opus",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 1,
+            "r_frame_rate": "0/0"
+          }
+        ],
+        "format": {
+          "format_name": "matroska,webm",
+          "duration": "3.008000",
+          "size": "112840",
+          "bit_rate": "300106"
+        }
+      }
+    },
+    "gif": {
+      "conversion": {
+        "ms": 496,
+        "size": 634231,
+        "mime": "image/gif"
+      },
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "gif",
+            "codec_type": "video",
+            "width": 640,
+            "height": 480,
+            "pix_fmt": "bgra",
+            "r_frame_rate": "12/1",
+            "nb_frames": "36"
+          }
+        ],
+        "format": {
+          "format_name": "gif",
+          "duration": "3.010000",
+          "size": "634231",
+          "bit_rate": "1685663"
+        }
+      }
+    }
+  },
+  "pageErrors": []
+}

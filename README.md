@@ -1,61 +1,106 @@
-# Ali Screen Recorder
+# Ali Screen Recorder — ضبط‌کننده صفحه علی
 
-A polished, local-first Chrome Manifest V3 extension for screen, tab and camera recording.
+افزونه‌ای محلی‌نگر (local-first) برای کروم با Manifest V3 که **صفحه‌نمایش، پنجره، تب مرورگر و دوربین** را همراه با میکروفون و صدای سیستم/تب ضبط می‌کند و خروجی واقعی **MP4 (H.264/AAC)**، **WEBM** و **GIF متحرک** می‌سازد. هیچ داده‌ای از دستگاه شما خارج نمی‌شود.
 
-## Features
+A local-first Chrome Manifest V3 extension for screen, tab and camera recording with real MP4/H.264, WEBM and animated GIF export. Everything stays on your device.
 
-- Screen/window capture using Chrome's native screen picker.
-- Browser tab capture using `chrome.tabCapture`.
-- Camera capture using `getUserMedia`.
-- Optional microphone and system/tab audio.
-- Dedicated recorder tab so closing the popup does not stop capture.
-- Local preview, recording deletion and export controls.
-- MP4 (H.264) selected by default; WEBM and GIF alternatives.
-- English, Persian and Chinese extension metadata.
-- IndexedDB-backed recording storage; no cloud upload.
+---
 
-## Install / prepare FFmpeg
+## قابلیت‌ها
 
-The FFmpeg WebAssembly binaries are not committed in this source repository. Install the pinned packages and copy the local runtime assets:
+- ضبط تمام صفحه و پنجره از طریق picker بومی کروم (`getDisplayMedia`)
+- ضبط تب فعال با `chrome.tabCapture` + صدای تب (با حفظ شنیدن صدا حین ضبط)
+- ضبط دوربین و میکروفون (`getUserMedia`) با مدیریت نبود دستگاه و رد مجوز
+- میکس میکروفون با صدای سیستم/تب با Web Audio (بدون قطع صدای تب)
+- پیش‌نمایش زنده، تایمر، وضعیت‌های روشن (idle / requesting / recording / stopping / saving / done / error)
+- مدیریت ضبط‌ها: فهرست با نام/تاریخ/مدت/حجم/منبع، تغییر نام، حذف با تأیید، پخش
+- خروجی‌ها:
+  - **MP4** (پیش‌فرض): تبدیل واقعی با FFmpeg WASM به H.264 + AAC با `+faststart` — صرفاً تغییر پسوند نیست
+  - **WEBM**: فایل اصلی MediaRecorder بدون هیچ تبدیلی
+  - **GIF**: GIF متحرک واقعی با `palettegen/paletteuse`، حلقه بی‌پایان، بدون صدا (در UI ذکر شده)
+- تنظیم کیفیت MP4 (CRF واقعی: 18 / 23 / 28)
+- رابط سه‌زبانه **فارسی / انگلیسی / چینی** با RTL کامل و فونت محلی Vazirmatn
+- همه‌چیز محلی: ذخیره در IndexedDB، تبدیل با WebAssembly، بدون هیچ سرور و بدون تحلیل‌گر
+
+## نصب سریع (برای توسعه)
 
 ```bash
-npm install
-npm run vendor:ffmpeg
-npm run check
+git clone https://github.com/fotros0002/ali-scr.git
+cd ali-scr
+npm ci          # نصب دقیق وابستگی‌ها از lockfile
+npm run build   # vendor فایل‌های FFmpeg + بررسی‌های ساخت + ساخت ZIP در dist/
 ```
 
-The vendor command prepares:
-- `assets/ffmpeg/ffmpeg.js`
-- `assets/ffmpeg/ffmpeg-core.js`
-- `assets/ffmpeg/ffmpeg-core.wasm`
-- `assets/ffmpeg/ffmpeg-core.worker.js`
+سپس در کروم:
 
-The compiled FFmpeg files are generated locally and are intentionally not checked into Git. If the installed `@ffmpeg/core` package does not contain the worker file, the vendor step will report the missing asset and stop; use a compatible package build before loading the extension.
+1. `chrome://extensions` را باز کنید و **Developer mode** را روشن کنید.
+2. **Load unpacked** و پوشه پروژه را انتخاب کنید.
+3. آیکون افزونه را روی یک تب معمولی باز کنید، منبع ضبط را انتخاب و **Start recording** را بزنید.
+4. پس از توقف، صفحه **Preview & Export** باز می‌شود؛ فرمت خروجی را انتخاب و دانلود کنید.
 
-## Load in Chrome
+> **نکته مهم:** فایل‌های باینری FFmpeg WASM (حدود ۳۰MB) به‌دلیل سنگینی در گیت نگه‌داری نمی‌شوند و با `npm run vendor:ffmpeg` (بخشی از `npm run build`) از نسخه‌های pinned در `package-lock.json` ساخته می‌شوند. این روش کاملاً قابل تکرار است و در CI هم اجرا می‌شود. ZIP آماده نصب را می‌توانید از **GitHub Actions → Artifacts** بگیرید.
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Select **Load unpacked** and choose the project directory.
-4. Open a normal web tab, click the extension, choose Screen, Browser tab or Camera, then click **Start recording**.
-5. In the recorder tab, grant the requested Chrome capture permissions.
-6. Stop the recording and open Preview & Export.
+## دستورها
 
-## Export behavior
+| دستور | کار |
+| --- | --- |
+| `npm ci` | نصب از lockfile (دقیق و قابل تکرار) |
+| `npm run vendor:ffmpeg` | کپی build صحیح FFmpeg WASM به `assets/ffmpeg/` با ثبت SHA256 |
+| `npm run check` | بررسی syntax همه فایل‌های JS |
+| `npm run build` | vendor + check + بسته‌بندی ZIP در `dist/` |
+| `npm run test:static` | بررسی‌های استاتیک: manifest، localeها، مسیرها، CSP، مجوزها، نبود secret |
+| `npm run test:unit` | تست‌های واحد و یکپارچه (Vitest) |
+| `npm test` | استاتیک + واحد |
+| `npm run test:e2e` | E2E با Playwright در Chromium واقعی (نیازمند `xvfb-run` در لینوکس) |
 
-- WEBM downloads the original MediaRecorder output without transcoding.
-- MP4 is transcoded locally to H.264 / AAC using FFmpeg WASM.
-- GIF is generated locally using an FPS/scale filter and palette generation.
-- The MP4 quality selector controls the H.264 CRF value.
+## ساختار پروژه
 
-The extension never changes a WebM filename to `.mp4` or pretends a remux is a valid H.264 conversion.
+```
+manifest.json            Manifest V3 با حداقل مجوزها
+background.js            Service worker: باز کردن استودیو، بروکر stream ID، دانلودها
+common/                  utils (پاک‌سازی نام، فرمت‌ها، state machine)، i18n سه‌زبانه، storage v2
+popup/                   پاپ‌آپ شروع ضبط
+recorder/                استودیو ضبط (زنده، تایمر، توقف، لغو)
+preview/                 پخش، تغییر نام، خروجی با progress و لغو
+library/                 فهرست و مدیریت ضبط‌ها
+options/                 تنظیمات (زبان، فرمت، کیفیت، صدا، حافظه)
+assets/convert/          خط لوله تبدیل FFmpeg WASM با progress و cancel
+assets/ffmpeg/           خروجی build (گیت‌نوری) — UMD + core تک‌نخی
+fonts/                   Vazirmatn (OFL) برای فارسی
+_locales/                رشته‌های chrome.i18n برای manifest/store
+tests/                   static / unit / integration / e2e
+docs/                    معماری، تست، محدودیت‌ها، گزارش QA
+.github/workflows/ci.yml تست و artifact خودکار روی main
+```
 
-## Notes
+## خروجی‌ها و اعتبارسنجی
 
-- Actual screen/system audio availability depends on the source chosen in Chrome's picker and browser/OS support.
-- Long recordings consume local browser storage and memory during export. IndexedDB quota is browser-managed.
-- This repository has not yet been tested on every Chrome/OS combination. Verify capture, audio and all export formats on the target machine before production release.
+خروجی‌های سه فرمت در محیط واقعی Chromium با خودِ خط لوله افزونه تولید و با `ffprobe` احراز شده‌اند؛ فایل‌ها و JSON شواهد در [`docs/qa-evidence/`](docs/qa-evidence/) و گزارش کامل در [`docs/QA-REPORT.md`](docs/QA-REPORT.md) هستند.
 
-## Privacy
+- MP4: کانتینر `mp4`، ویدئو `h264` (yuv420p)، صدا `aac`
+- WEBM: همان فایل اصلی (vp8/vp9 + opus) بدون تبدیل
+- GIF: کدک `gif`، چندفریم، حلقه بی‌پایان
 
-Capture, storage, preview and conversion run locally in the browser. The extension does not upload recordings.
+## محدودیت‌های مرورگر
+
+خلاصه در [docs/BROWSER-LIMITS.md](docs/BROWSER-LIMITS.md):
+- صدای سیستم در ضبط صفحه به چیزی که در پنجره اشتراک کروم تیک می‌زنید وابسته است (در ویندوز «کل سیستم»، در مک/لینوکس فقط تب).
+- ضبط تب نیازمند invocation واقعی افزونه از تولبار است؛ صفحات `chrome://`، Chrome Web Store و PDF viewer قابل ضبط نیستند.
+- GIF از ویدئوی طولانی کند است و فایل بزرگ می‌سازد (در UI هشدار داده می‌شود).
+
+## حریم خصوصی
+
+- ضبط فقط با اقدام صریح کاربر شروع می‌شود.
+- ذخیره‌سازی، پیش‌نمایش و تبدیل همه در مرورگر انجام می‌شود؛ **هیچ فایل یا داده‌ای به سروری ارسال نمی‌شود** (بدون analytics، بدون CDN).
+- مجوزها حداقلی است و دلیل هرکدام در [docs/PRIVACY.md](docs/PRIVACY.md) توضیح داده شده است.
+
+## مجوزها و منابع شخص ثالث
+
+- کد پروژه: استفاده آزاد برای مالکان مخزن (به‌روزرسانی LICENSE در صورت نیاز).
+- [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) — LGPL/GPL build؛ اعلان در [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+- [Vazirmatn Font](https://github.com/rastikerdar/vazirmatn) — SIL OFL 1.1 (`fonts/OFL.txt`)
+- [Playwright](https://playwright.dev), [Vitest](https://vitest.dev) — فقط ابزار توسعه
+
+## گزارش اشکال
+
+Issue #1 مخزن شامل مأموریت کامل ممیزی و پذیرش است؛ وضعیت فعلی و شواهد در [docs/QA-REPORT.md](docs/QA-REPORT.md) ثبت می‌شود.

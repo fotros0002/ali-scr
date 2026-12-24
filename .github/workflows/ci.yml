@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  static-unit-build:
+    name: Static checks, unit/integration tests, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Vendor FFmpeg WASM runtime
+        run: npm run vendor:ffmpeg
+
+      - name: Static checks (manifest, locales, paths, security)
+        run: npm run test:static
+
+      - name: Unit + integration tests (Vitest)
+        run: npm run test:unit
+
+      - name: Build installable package
+        run: npm run package
+
+      - name: Upload extension ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ali-screen-recorder-v${{ github.run_number }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  e2e:
+    name: E2E in real Chromium (unpacked extension)
+    runs-on: ubuntu-latest
+    needs: static-unit-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Install system tools (ffmpeg for codec verification, Xvfb for headed Chrome)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb
+
+      - name: Vendor FFmpeg WASM runtime
+        run: npm run vendor:ffmpeg
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E suite under Xvfb
+        run: xvfb-run -a npx playwright test --reporter=list
+
+      - name: Upload E2E reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-v${{ github.run_number }}
+          path: |
+            test-results/e2e-results.json
+            test-results/e2e-artifacts
+          if-no-files-found: ignore
