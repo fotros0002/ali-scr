@@ -1,16 +1,12 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extension_name__",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "__MSG_extension_description__",
   "default_locale": "en",
-  "permissions": ["activeTab", "tabCapture", "storage", "downloads", "scripting"],
+  "permissions": ["activeTab", "tabCapture", "storage", "downloads"],
   "background": { "service_worker": "background.js" },
-  "action": {
-    "default_popup": "popup/popup.html",
-    "default_icon": { "16": "assets/icons/icon16.png", "48": "assets/icons/icon48.png", "128": "assets/icons/icon128.png" }
-  },
-  "icons": { "16": "assets/icons/icon16.png", "48": "assets/icons/icon48.png", "128": "assets/icons/icon128.png" },
+  "action": { "default_popup": "popup/popup.html" },
   "options_page": "options/options.html",
   "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
 }
