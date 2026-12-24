@@ -1,1 +1,29 @@
-{"extension_name":{"message":"ضبط‌کننده صفحه علی"},"extension_description":{"message":"ضبط صفحه‌نمایش، تب مرورگر و دوربین."}}
+{
+  "extension_name": {
+    "message": "ضبط‌کننده صفحه علی"
+  },
+  "extension_description": {
+    "message": "ضبط صفحه‌نمایش، تب مرورگر و دوربین."
+  },
+  "preview_mp4_info": {
+    "message": "فرمت MP4 با کدک H.264"
+  },
+  "preview_edit": {
+    "message": "ویرایش"
+  },
+  "preview_mp4_editor_info": {
+    "message": "کیفیت بالا برای تدوین"
+  },
+  "export": {
+    "message": "دانلود"
+  },
+  "recording": {
+    "message": "در حال ضبط"
+  },
+  "stop": {
+    "message": "توقف"
+  },
+  "start_capture": {
+    "message": "شروع ضبط"
+  }
+}
